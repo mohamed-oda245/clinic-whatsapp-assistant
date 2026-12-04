@@ -1,0 +1,14 @@
+{
+  "name": "clinic-whatsapp-assistant",
+  "version": "1.0.0",
+  "description": "Bilingual (Arabic/English) WhatsApp-style clinic assistant: rule-based conversation engine, booking flow, optional free-tier LLM fallback. Fictional demo clinic.",
+  "license": "MIT",
+  "author": "Mohamed Ouda",
+  "scripts": {
+    "start": "node server.js",
+    "simulate": "node test/simulate.js",
+    "test": "node test/hard.js local",
+    "test:server": "node test/matrix.js"
+  },
+  "engines": { "node": ">=18" }
+}
