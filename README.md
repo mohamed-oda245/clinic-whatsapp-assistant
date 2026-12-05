@@ -5,8 +5,6 @@ A bilingual (Egyptian Arabic and English) assistant for clinic WhatsApp chats. I
 **Live demo (simulated chat, fictional clinic):** https://the5vs-demo-bot.vercel.app/demo
 
 > This is a demo. The clinic is fictional, and its prices, branches and doctor are made up. The chat page imitates WhatsApp; nothing is sent to a real WhatsApp number, and it has not been deployed for a real clinic.
->
-> The deployment at that link is older than this repo: it still carries the previous demo clinic name. The code and page here use the neutral "the5vs Clinic Assistant".
 
 ![Asking the price of a veneer in Arabic](docs/demo-booking.png)
 ![Asking the price of whitening in English](docs/demo-english.png)
