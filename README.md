@@ -92,6 +92,7 @@ All clinic content lives in `lib/clinic.js` (name, doctor, services, prices, bra
 
 - Sessions are held in memory per server instance, so a cold start forgets an open conversation. Swap the `Map` in `api/chat.js` for Redis to persist them.
 - Bookings are confirmed in the chat only. Nothing is written to a calendar or sent to the clinic.
+- **Booking does not check slot availability.** The assistant confirms in the chat and mints a reference; there is no slot inventory and no booking store behind it, so two conversations can book the same day and time and both get a confirmation card. In front of a real calendar the confirmation must be the result of a conditional write, a unique constraint or compare-and-set on the slot row, with the confirmation card built from that write's result, so a lost race returns "that slot just went" instead of a second card.
 - `lib/objections.js` and the demo page carry a few branches for other business types (academy, real estate) left over from earlier prototypes.
 - The phone-number step can lose the booking context after a stray emoji. It was found while writing the HTTP suite and is not fixed yet.
 
