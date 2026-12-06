@@ -1,6 +1,6 @@
 # the5vs Clinic Assistant
 
-A bilingual (Egyptian Arabic and English) assistant for clinic WhatsApp chats. It answers price, branch and opening-hours questions, books an appointment end to end, and passes medical questions to a person instead of answering them.
+A WhatsApp assistant for a clinic. It answers the price, branch and hours questions a front desk answers all day, books the appointment end to end, and puts medical questions in front of a person. Egyptian Arabic, English and Franco-Arab, in the same conversation.
 
 **Live demo (simulated chat, fictional clinic):** https://the5vs-demo-bot.vercel.app/demo
 
@@ -11,13 +11,14 @@ A bilingual (Egyptian Arabic and English) assistant for clinic WhatsApp chats. I
 
 ## What it does
 
-- Detects Arabic, English and Franco-Arab (Arabic written in Latin letters), and follows the user when they switch language mid-conversation.
-- Answers from a fixed clinic config: services and prices, branches, hours.
-- Runs a booking flow: service, branch, day, time, name, phone, then a confirmation with a reference code. The details can arrive in any order, or all in one message, and the user can change their mind at the confirmation step.
-- Never gives medical advice. Pain, bleeding and medication questions get an apology, a handoff to "the team", and an offer to book. Urgent cases get urgent-care guidance.
-- Handles complaints (apology plus a manager callback with a ticket number), reschedule, cancel, and "let me talk to a person".
-- Falls back to a free-tier LLM (Groq or Gemini) for off-script questions if you set a key. With no key it uses polite scripted replies. It never answers "I can't" or "I don't know"; every reply is checked for that in the tests.
-- Ships a Meta WhatsApp Cloud API webhook (`api/whatsapp.js`) that reuses the same engine. It is written and wired up, but it has never been run against a live WhatsApp number.
+1. **Answers the price, branch and hours questions** → from one config file, with no invented facts.
+2. **Books the appointment** → service, branch, day, time, name, phone, then a confirmation with a reference code.
+3. **Refuses to play doctor** → pain, bleeding and medication questions get an apology, a handoff to the team and an offer to book; urgent cases get urgent-care guidance.
+4. **Takes the awkward conversations** → complaints with a ticket number and a manager callback, reschedule, cancel, "let me talk to a person".
+5. **Follows the patient's language** → Arabic, English or Franco-Arab, switching mid-conversation, typos included.
+6. **Runs on WhatsApp itself** → a Meta Cloud API webhook that reuses the same engine.
+
+The booking details can arrive one per message, in reverse order, or all in one line, and the patient can change their mind at the confirmation step. Every reply is checked in both suites: never empty, never "I can't" or "I don't know" in either language, never the error placeholder.
 
 ## What is in the repo
 
@@ -80,7 +81,7 @@ Both suites check every reply, not just the last one: never empty, never refusal
 
 What CI does not run: the `live` mode of `test/hard.js` (it posts to the deployed app, which CI does not own) and the WhatsApp webhook in `api/whatsapp.js` (it needs Meta credentials and a real number). Neither is needed for the demo.
 
-The counts above come from a run on that commit, not from an estimate. A lane change that moves them means this file needs the new numbers; CI tells you when a suite fails, but it cannot tell you that this file is stale.
+The counts above come from a run on that commit, not from an estimate. A change that moves them means this file needs the new numbers; CI tells you when a suite fails, but it cannot tell you that this file is stale.
 
 ## Make it a specific clinic
 
@@ -91,8 +92,13 @@ All clinic content lives in `lib/clinic.js` (name, doctor, services, prices, bra
 - Sessions are held in memory per server instance, so a cold start forgets an open conversation. Swap the `Map` in `api/chat.js` for Redis to persist them.
 - Bookings are confirmed in the chat only. Nothing is written to a calendar or sent to the clinic.
 - **Booking does not check slot availability.** The assistant confirms in the chat and mints a reference; there is no slot inventory and no booking store behind it, so two conversations can book the same day and time and both get a confirmation card. In front of a real calendar the confirmation must be the result of a conditional write, a unique constraint or compare-and-set on the slot row, with the confirmation card built from that write's result, so a lost race returns "that slot just went" instead of a second card.
+- **The webhook does not verify Meta's signature.** `api/whatsapp.js` checks the subscribe token on the GET handshake and parses the POST body, but it does not check `X-Hub-Signature-256` against the app secret, so any request that reaches the URL is treated as a WhatsApp message. The `the5vs-wa-responder` repo does that check; this one needs it before it fronts a real number.
 - `lib/objections.js` and the demo page carry a few branches for other business types (academy, real estate) left over from earlier prototypes.
 - The phone-number step can lose the booking context after a stray emoji. It was found while writing the HTTP suite and is not fixed yet.
+
+## Try it
+
+Open https://the5vs-demo-bot.vercel.app/demo, ask the price of a veneer in Arabic, then switch to English halfway through a booking. Nothing to install.
 
 ## License
 
