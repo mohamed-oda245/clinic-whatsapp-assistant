@@ -7,9 +7,12 @@
   "scripts": {
     "start": "node server.js",
     "simulate": "node test/simulate.js",
-    "test": "node test/hard.js local && node test/webhook.js",
+    "test": "node test/hard.js local && node test/webhook.js && node test/slots.js",
     "test:server": "node test/matrix.js",
-    "test:webhook": "node test/webhook.js"
+    "test:webhook": "node test/webhook.js",
+    "test:slots": "node test/slots.js"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  }
 }
