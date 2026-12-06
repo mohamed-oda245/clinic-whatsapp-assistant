@@ -6,9 +6,6 @@ A WhatsApp assistant for a clinic. It answers the price, branch and hours questi
 
 > This is a demo. The clinic is fictional, and its prices, branches and doctor are made up. The chat page imitates WhatsApp; nothing is sent to a real WhatsApp number, and it has not been deployed for a real clinic.
 
-![Asking the price of a veneer in Arabic](docs/demo-booking.png)
-![Asking the price of whitening in English](docs/demo-english.png)
-
 ## What it does
 
 1. **Answers the price, branch and hours questions** → from one config file, with no invented facts.
@@ -19,6 +16,9 @@ A WhatsApp assistant for a clinic. It answers the price, branch and hours questi
 6. **Runs on WhatsApp itself** → a Meta Cloud API webhook that reuses the same engine.
 
 The booking details can arrive one per message, in reverse order, or all in one line, and the patient can change their mind at the confirmation step. Every reply is checked in both suites: never empty, never "I can't" or "I don't know" in either language, never the error placeholder.
+
+![Asking the price of a veneer in Arabic](docs/demo-booking.png)
+![Asking the price of whitening in English](docs/demo-english.png)
 
 ## What is in the repo
 
