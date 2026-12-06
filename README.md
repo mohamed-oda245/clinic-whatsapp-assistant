@@ -14,6 +14,7 @@ A WhatsApp assistant for a clinic. It answers the price, branch and hours questi
 4. **Takes the awkward conversations** → complaints with a ticket number and a manager callback, reschedule, cancel, "let me talk to a person".
 5. **Follows the patient's language** → Arabic, English or Franco-Arab, switching mid-conversation, typos included.
 6. **Runs on WhatsApp itself** → a Meta Cloud API webhook that reuses the same engine.
+7. **Refuses anything that is not from Meta** → the webhook checks the request signature in constant time before it reads the message, and drops what does not match.
 
 The booking details can arrive one per message, in reverse order, or all in one line, and the patient can change their mind at the confirmation step. Every reply is checked in both suites: never empty, never "I can't" or "I don't know" in either language, never the error placeholder.
 
@@ -56,30 +57,33 @@ node test/simulate.js -i  # chat with the assistant in the terminal
 
 Optional LLM fallback: set `GROQ_API_KEY` (free tier at console.groq.com) or `GEMINI_API_KEY`. Without a key the assistant answers off-script questions from its own scripted replies, and that is the path the tests cover.
 
+The WhatsApp webhook needs four env vars: `WHATSAPP_VERIFY_TOKEN` (any string, pasted into Meta's webhook settings), `WHATSAPP_APP_SECRET` (the Meta app secret, used to verify the request signature), `WHATSAPP_ACCESS_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` from the app's WhatsApp > API setup page. Point Meta at `https://<your-domain>/api/whatsapp`. With no `WHATSAPP_APP_SECRET` set, the webhook refuses every POST instead of trusting whoever calls it.
+
 ## Tests
 
 ```bash
-npm test                 # conversation suite: node test/hard.js local
+npm test                 # conversation suite and webhook gate: node test/hard.js local && node test/webhook.js
 node server.js &         # the HTTP suite needs a server
 npm run test:server      # node test/matrix.js, defaults to http://localhost:3000
 ```
 
-Run on commit `128aaf3` with Node 22.23.5 and no LLM key set:
+Run on commit `6b54fef` with Node 22.23.5 and no LLM key set:
 
 | Suite | Result | What it covers |
 | --- | --- | --- |
 | `test/hard.js` | 75 scenarios, 75 passed, 0 failed | Full bookings in both languages, all-in-one-message and reverse-order bookings, mid-flow interruptions, edits at the confirmation step, Franco-Arab and typo-heavy input, reschedule, cancel, complaints, medical handoff, adversarial and empty input |
 | `test/matrix.js` | 79 scenarios, 79 passed, 0 failed | The same paths again over HTTP against a running server, with per-message expectations, an Arabic-script check where Arabic is expected, and a retry on 429 |
+| `test/webhook.js` | 8 checks, 8 passed | A correctly signed POST is accepted and answered; a tampered body, an extra field smuggled into the parsed object, a missing header, a malformed header and a missing app secret are all refused with nothing parsed and nothing sent; the GET handshake still returns the challenge to the right token and 403 to a wrong one |
 
-Both suites check every reply, not just the last one: never empty, never refusal language ("I can't", "I don't know", "مش عارف"), never the error text. `test/hard.js` runs local mode with a deliberately hostile LLM stub that refuses, throws or returns nothing, so a model failure has to fall back to the scripted reply instead of leaking an error.
+Both conversation suites check every reply, not just the last one: never empty, never refusal language ("I can't", "I don't know", "مش عارف"), never the error text. `test/hard.js` runs local mode with a deliberately hostile LLM stub that refuses, throws or returns nothing, so a model failure has to fall back to the scripted reply instead of leaking an error.
 
 `test/matrix.js` takes a base URL (`node test/matrix.js http://localhost:3000`). `test/hard.js` takes `local` (default) or `live`; `live` posts to `BASE_URL` instead of calling the engine in-process.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every push and every pull request: a Node 20 runner runs `test/hard.js`, boots `server.js`, waits until it answers, runs `test/matrix.js` against it, and stops the server. A red run means one of the two suites failed.
+`.github/workflows/ci.yml` runs on every push and every pull request: a Node 20 runner runs `test/webhook.js` and `test/hard.js`, boots `server.js`, waits until it answers, runs `test/matrix.js` against it, and stops the server. A red run means one of the three suites failed.
 
-What CI does not run: the `live` mode of `test/hard.js` (it posts to the deployed app, which CI does not own) and the WhatsApp webhook in `api/whatsapp.js` (it needs Meta credentials and a real number). Neither is needed for the demo.
+What CI does not run: the `live` mode of `test/hard.js`, which posts to the deployed app. The webhook suite needs no credentials: it signs its own request bodies, stubs the outbound send, and never touches the network.
 
 The counts above come from a run on that commit, not from an estimate. A change that moves them means this file needs the new numbers; CI tells you when a suite fails, but it cannot tell you that this file is stale.
 
@@ -92,7 +96,6 @@ All clinic content lives in `lib/clinic.js` (name, doctor, services, prices, bra
 - Sessions are held in memory per server instance, so a cold start forgets an open conversation. Swap the `Map` in `api/chat.js` for Redis to persist them.
 - Bookings are confirmed in the chat only. Nothing is written to a calendar or sent to the clinic.
 - **Booking does not check slot availability.** The assistant confirms in the chat and mints a reference; there is no slot inventory and no booking store behind it, so two conversations can book the same day and time and both get a confirmation card. In front of a real calendar the confirmation must be the result of a conditional write, a unique constraint or compare-and-set on the slot row, with the confirmation card built from that write's result, so a lost race returns "that slot just went" instead of a second card.
-- **The webhook does not verify Meta's signature.** `api/whatsapp.js` checks the subscribe token on the GET handshake and parses the POST body, but it does not check `X-Hub-Signature-256` against the app secret, so any request that reaches the URL is treated as a WhatsApp message. The `the5vs-wa-responder` repo does that check; this one needs it before it fronts a real number.
 - `lib/objections.js` and the demo page carry a few branches for other business types (academy, real estate) left over from earlier prototypes.
 - The phone-number step can lose the booking context after a stray emoji. It was found while writing the HTTP suite and is not fixed yet.
 
