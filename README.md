@@ -21,6 +21,13 @@ The booking details can arrive one per message, in reverse order, or all in one 
 ![Asking the price of a veneer in Arabic](docs/demo-booking.png)
 ![Asking the price of whitening in English](docs/demo-english.png)
 
+## What the tests show
+
+- **75 conversations** through `node test/hard.js local`, **79** more over HTTP through `node test/matrix.js` against a running server, and **8** webhook signature checks: all passing on Node 22 with no LLM key set.
+- **Two defects those tests caught, both fixed:** a child-suitability question that came back with a price, and a medical question written in Franco-Arab that was not routed to the team. The child question and the medical handoff each have their own scenarios today.
+- **Live demo:** https://the5vs-demo-bot.vercel.app/demo
+- **It is a simulation.** No real clinic, no real WhatsApp number, no real patient. Calendar writes are simulated, and nothing reaches Meta without your own app credentials.
+
 ## What is in the repo
 
 ```
