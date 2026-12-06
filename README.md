@@ -1,8 +1,11 @@
 # the5vs Clinic Assistant
 
+> **Superseded by [the5vs-clinic-whatsapp-demo](https://github.com/mohamed-oda245/the5vs-clinic-whatsapp-demo), which is the code behind https://the5vs-demo-bot.vercel.app/demo.**
+> This repo predates the age and medical routing fixes. Run this code and "my son is 6, can he get braces?" comes back with a price, and a medical question typed in Franco-Arab goes to the model instead of the team. The demo repo fixes both. Kept for history; use the demo repo.
+
 A WhatsApp assistant for a clinic. It answers the price, branch and hours questions a front desk answers all day, books the appointment end to end, and puts medical questions in front of a person. Egyptian Arabic, English and Franco-Arab, in the same conversation.
 
-**Live demo (simulated chat, fictional clinic):** https://the5vs-demo-bot.vercel.app/demo
+**Live demo (simulated chat, fictional clinic):** https://the5vs-demo-bot.vercel.app/demo runs the demo repo above, not this code.
 
 > This is a demo. The clinic is fictional, and its prices, branches and doctor are made up. The chat page imitates WhatsApp; nothing is sent to a real WhatsApp number, and it has not been deployed for a real clinic.
 
