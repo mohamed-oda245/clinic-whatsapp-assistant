@@ -3,16 +3,23 @@
 //
 // Env vars:
 //   WHATSAPP_VERIFY_TOKEN      - any string you choose, pasted into Meta's webhook settings
+//   WHATSAPP_APP_SECRET        - the Meta app secret, used to verify X-Hub-Signature-256
 //   WHATSAPP_ACCESS_TOKEN      - from the Meta app (WhatsApp > API setup)
 //   WHATSAPP_PHONE_NUMBER_ID   - from the Meta app (WhatsApp > API setup)
 //
 // Meta webhook URL: https://<your-domain>/api/whatsapp
+//
+// Every POST must carry a valid X-Hub-Signature-256 over the bytes Meta sent.
+// A request that does not verify is rejected before the body is parsed and
+// before any handler runs.
 
+const crypto = require('crypto');
 const { handleMessage, newSession } = require('../lib/engine');
 const { llmReply } = require('../lib/llm');
 
 const sessions = global.__waSessions || (global.__waSessions = new Map());
 const TTL_MS = 6 * 60 * 60 * 1000;
+const SIGNATURE_HEADER = 'x-hub-signature-256';
 
 function getSession(waId) {
   const hit = sessions.get(waId);
@@ -44,6 +51,33 @@ async function sendText(to, body) {
   }
 }
 
+// The signature covers the exact bytes Meta sent. A plain Node server hands us
+// the raw string, Vercel may hand over an already-parsed object, so we keep
+// every byte-string we can still produce and accept only an exact match. A
+// match proves the bytes we hold are the bytes that were signed: if the two
+// differed, the HMACs would differ too.
+function bodyCandidates(req) {
+  const out = [];
+  if (Buffer.isBuffer(req.body)) out.push(req.body);
+  else if (typeof req.body === 'string') out.push(Buffer.from(req.body, 'utf8'));
+  if (req.rawBody) out.push(Buffer.isBuffer(req.rawBody) ? req.rawBody : Buffer.from(String(req.rawBody), 'utf8'));
+  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+    out.push(Buffer.from(JSON.stringify(req.body), 'utf8'));
+  }
+  return out;
+}
+
+function signatureMatches(req, secret) {
+  const header = req.headers && (req.headers[SIGNATURE_HEADER] || req.headers['X-Hub-Signature-256']);
+  if (typeof header !== 'string' || header.slice(0, 7) !== 'sha256=') return false;
+  const given = Buffer.from(header.slice(7).trim(), 'hex');
+  if (given.length !== 32) return false;
+  return bodyCandidates(req).some((buf) => {
+    const expected = crypto.createHmac('sha256', secret).update(buf).digest();
+    return crypto.timingSafeEqual(expected, given);
+  });
+}
+
 module.exports = async function handler(req, res) {
   // Webhook verification (one-time, in Meta dashboard)
   if (req.method === 'GET') {
@@ -58,6 +92,20 @@ module.exports = async function handler(req, res) {
 
   if (req.method !== 'POST') {
     res.status(405).send('Method not allowed');
+    return;
+  }
+
+  const secret = process.env.WHATSAPP_APP_SECRET;
+  if (!secret) {
+    // Fail closed: without the secret there is no way to tell Meta from anyone
+    // else who knows the URL.
+    console.error('WHATSAPP_APP_SECRET is not set: refusing webhook POSTs');
+    res.status(500).send('app secret not configured');
+    return;
+  }
+
+  if (!signatureMatches(req, secret)) {
+    res.status(401).send('bad signature');
     return;
   }
 
@@ -85,3 +133,6 @@ module.exports = async function handler(req, res) {
   // always ack fast so Meta does not retry
   res.status(200).send('OK');
 };
+
+module.exports.signatureMatches = signatureMatches;
+module.exports.bodyCandidates = bodyCandidates;
