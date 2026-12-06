@@ -29,7 +29,7 @@ server.js            Plain Node http server with the same routes, for local use
 lib/engine.js        The conversation engine: intents, booking state, replies
 lib/clinic.js        All clinic content: name, doctor, services, prices, branches, hours
 lib/objections.js    Extra reply branches for other business types
-lib/llm.js           Optional free-tier LLM fallback (Groq, Gemini, or any OpenAI-compatible endpoint)
+lib/llm.js           Optional free-tier LLM fallback (Groq, Gemini, OpenAI-compatible)
 lib/page.js          Serves the chat page
 lib/meta.js          Per-slug social preview metadata (empty here)
 public/index.html    The chat page (WhatsApp-style, no build step)
